@@ -1,0 +1,300 @@
+import React, { useState, useEffect } from 'react';
+import { Plus, Calendar, Clock, Edit3, Trash2, CheckCircle, Circle } from 'lucide-react';
+
+const App = () => {
+  const [activities, setActivities] = useState([]);
+  const [newActivity, setNewActivity] = useState('');
+  const [newTime, setNewTime] = useState('');
+  const [editingId, setEditingId] = useState(null);
+  const [editText, setEditText] = useState('');
+  const [editTime, setEditTime] = useState('');
+
+  // Load activities from localStorage on component mount
+  useEffect(() => {
+    const savedActivities = localStorage.getItem('activities');
+    if (savedActivities) {
+      setActivities(JSON.parse(savedActivities));
+    }
+  }, []);
+
+  // Save activities to localStorage whenever activities change
+  useEffect(() => {
+    localStorage.setItem('activities', JSON.stringify(activities));
+  }, [activities]);
+
+  const addActivity = () => {
+    if (newActivity.trim() && newTime.trim()) {
+      const activity = {
+        id: Date.now(),
+        text: newActivity.trim(),
+        time: newTime,
+        completed: false,
+        timestamp: new Date().toISOString()
+      };
+      setActivities([activity, ...activities]);
+      setNewActivity('');
+      setNewTime('');
+    }
+  };
+
+  const deleteActivity = (id) => {
+    setActivities(activities.filter(activity => activity.id !== id));
+  };
+
+  const toggleComplete = (id) => {
+    setActivities(activities.map(activity => 
+      activity.id === id ? { ...activity, completed: !activity.completed } : activity
+    ));
+  };
+
+  const startEdit = (activity) => {
+    setEditingId(activity.id);
+    setEditText(activity.text);
+    setEditTime(activity.time);
+  };
+
+  const saveEdit = () => {
+    if (editText.trim() && editTime.trim()) {
+      setActivities(activities.map(activity => 
+        activity.id === editingId 
+          ? { ...activity, text: editText.trim(), time: editTime } 
+          : activity
+      ));
+      setEditingId(null);
+      setEditText('');
+      setEditTime('');
+    }
+  };
+
+  const cancelEdit = () => {
+    setEditingId(null);
+    setEditText('');
+    setEditTime('');
+  };
+
+  const formatTime = (timestamp) => {
+    const date = new Date(timestamp);
+    return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  };
+
+  const formatDate = (timestamp) => {
+    const date = new Date(timestamp);
+    return date.toLocaleDateString([], { 
+      weekday: 'short', 
+      month: 'short', 
+      day: 'numeric' 
+    });
+  };
+
+  const completedCount = activities.filter(a => a.completed).length;
+  const totalCount = activities.length;
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50">
+      <div className="container mx-auto px-4 py-8 max-w-4xl">
+        {/* Header */}
+        <div className="text-center mb-8">
+          <h1 className="text-4xl font-bold text-gray-800 mb-2">Activity Tracker</h1>
+          <p className="text-gray-600">Keep track of your activities before your meeting</p>
+        </div>
+
+        {/* Stats Card */}
+        <div className="bg-white rounded-xl shadow-lg p-6 mb-8">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center space-x-4">
+              <div className="bg-indigo-100 p-3 rounded-lg">
+                <Calendar className="w-6 h-6 text-indigo-600" />
+              </div>
+              <div>
+                <p className="text-sm text-gray-500">Today's Activities</p>
+                <p className="text-2xl font-bold text-gray-800">{totalCount}</p>
+              </div>
+            </div>
+            <div className="flex items-center space-x-4">
+              <div className="bg-green-100 p-3 rounded-lg">
+                <CheckCircle className="w-6 h-6 text-green-600" />
+              </div>
+              <div>
+                <p className="text-sm text-gray-500">Completed</p>
+                <p className="text-2xl font-bold text-gray-800">{completedCount}</p>
+              </div>
+            </div>
+            <div className="text-right">
+              <p className="text-sm text-gray-500">Progress</p>
+              <p className="text-lg font-semibold text-indigo-600">
+                {totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0}%
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {/* Add Activity Form */}
+        <div className="bg-white rounded-xl shadow-lg p-6 mb-8">
+          <h2 className="text-xl font-semibold text-gray-800 mb-4">Add New Activity</h2>
+          <div className="flex flex-col sm:flex-row gap-4">
+            <div className="flex-1">
+              <input
+                type="text"
+                value={newActivity}
+                onChange={(e) => setNewActivity(e.target.value)}
+                placeholder="What did you do?"
+                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                onKeyPress={(e) => e.key === 'Enter' && addActivity()}
+              />
+            </div>
+            <div className="sm:w-32">
+              <input
+                type="time"
+                value={newTime}
+                onChange={(e) => setNewTime(e.target.value)}
+                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+              />
+            </div>
+            <button
+              onClick={addActivity}
+              className="bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-3 rounded-lg font-medium transition-colors duration-200 flex items-center justify-center space-x-2"
+            >
+              <Plus className="w-5 h-5" />
+              <span>Add</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Activities List */}
+        <div className="space-y-4">
+          {activities.length === 0 ? (
+            <div className="bg-white rounded-xl shadow-lg p-12 text-center">
+              <Clock className="w-16 h-16 text-gray-300 mx-auto mb-4" />
+              <h3 className="text-xl font-semibold text-gray-600 mb-2">No activities yet</h3>
+              <p className="text-gray-500">Add your first activity to get started!</p>
+            </div>
+          ) : (
+            activities.map((activity) => (
+              <div
+                key={activity.id}
+                className={`bg-white rounded-xl shadow-lg p-6 transition-all duration-200 ${
+                  activity.completed ? 'border-l-4 border-green-500' : 'border-l-4 border-indigo-500'
+                }`}
+              >
+                {editingId === activity.id ? (
+                  <div className="space-y-4">
+                    <input
+                      type="text"
+                      value={editText}
+                      onChange={(e) => setEditText(e.target.value)}
+                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                    />
+                    <div className="flex gap-4">
+                      <input
+                        type="time"
+                        value={editTime}
+                        onChange={(e) => setEditTime(e.target.value)}
+                        className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                      />
+                      <div className="flex space-x-2 ml-auto">
+                        <button
+                          onClick={saveEdit}
+                          className="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg font-medium transition-colors duration-200"
+                        >
+                          Save
+                        </button>
+                        <button
+                          onClick={cancelEdit}
+                          className="bg-gray-500 hover:bg-gray-600 text-white px-4 py-2 rounded-lg font-medium transition-colors duration-200"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex items-start justify-between">
+                    <div className="flex items-start space-x-4 flex-1">
+                      <button
+                        onClick={() => toggleComplete(activity.id)}
+                        className="mt-1 focus:outline-none"
+                      >
+                        {activity.completed ? (
+                          <CheckCircle className="w-6 h-6 text-green-500" />
+                        ) : (
+                          <Circle className="w-6 h-6 text-gray-400 hover:text-indigo-500" />
+                        )}
+                      </button>
+                      <div className="flex-1">
+                        <p className={`text-lg ${activity.completed ? 'line-through text-gray-500' : 'text-gray-800'}`}>
+                          {activity.text}
+                        </p>
+                        <div className="flex items-center space-x-4 mt-2">
+                          <span className="flex items-center text-sm text-gray-500">
+                            <Clock className="w-4 h-4 mr-1" />
+                            {activity.time}
+                          </span>
+                          <span className="text-sm text-gray-400">
+                            {formatDate(activity.timestamp)}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                    <div className="flex items-center space-x-2 ml-4">
+                      <button
+                        onClick={() => startEdit(activity)}
+                        className="p-2 text-gray-400 hover:text-indigo-600 transition-colors duration-200"
+                      >
+                        <Edit3 className="w-5 h-5" />
+                      </button>
+                      <button
+                        onClick={() => deleteActivity(activity.id)}
+                        className="p-2 text-gray-400 hover:text-red-600 transition-colors duration-200"
+                      >
+                        <Trash2 className="w-5 h-5" />
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            ))
+          )}
+        </div>
+
+        {/* Meeting Preparation Section */}
+        {activities.length > 0 && (
+          <div className="mt-8 bg-gradient-to-r from-indigo-500 to-purple-600 rounded-xl shadow-lg p-6 text-white">
+            <h2 className="text-xl font-semibold mb-4">Meeting Preparation</h2>
+            <div className="grid md:grid-cols-2 gap-6">
+              <div>
+                <h3 className="font-medium mb-2">Completed Activities ({completedCount})</h3>
+                <ul className="space-y-1 text-indigo-100">
+                  {activities
+                    .filter(a => a.completed)
+                    .slice(0, 5)
+                    .map(activity => (
+                      <li key={activity.id} className="flex items-center">
+                        <CheckCircle className="w-4 h-4 mr-2" />
+                        <span className="text-sm">{activity.text}</span>
+                      </li>
+                    ))}
+                </ul>
+              </div>
+              <div>
+                <h3 className="font-medium mb-2">Pending Activities ({totalCount - completedCount})</h3>
+                <ul className="space-y-1 text-purple-100">
+                  {activities
+                    .filter(a => !a.completed)
+                    .slice(0, 5)
+                    .map(activity => (
+                      <li key={activity.id} className="flex items-center">
+                        <Circle className="w-4 h-4 mr-2" />
+                        <span className="text-sm">{activity.text}</span>
+                      </li>
+                    ))}
+                </ul>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
+export default App;
